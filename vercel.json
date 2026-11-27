@@ -29,6 +29,9 @@
     },
     "api/admin/download-participants.js": {
       "maxDuration": 60
+    },
+    "api/lottery.js": {
+      "maxDuration": 60
     }
   },
   "headers": [
@@ -74,6 +77,10 @@
     {
       "source": "/checkin",
       "destination": "/checkin/index.html"
+    },
+    {
+      "source": "/extragere",
+      "destination": "/extragere/index.html"
     }
   ],
   "crons": [
