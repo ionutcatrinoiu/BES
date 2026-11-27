@@ -172,6 +172,8 @@ header .brand-logo{width:clamp(170px,17vw,275px);max-height:90px;object-fit:cont
 <section class="card" aria-label="Confirmare prezență"><div class="eyebrow">BES · CHECK-IN</div><h2 class="title" data-i18n="title">Confirmă prezența</h2><p class="subtitle" data-i18n="subtitle">Introdu codul tău numeric unic de 4 cifre, primit prin e-mail.</p><form id="form" autocomplete="off"><div class="pin-wrap"><div class="pin-entry" id="pin-entry"><div class="pin-box active"></div><div class="pin-box"></div><div class="pin-box"></div><div class="pin-box"></div><input id="code" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" aria-label="Cod numeric de 4 cifre" spellcheck="false"></div></div></form><div id="status" class="status" role="status" aria-live="polite"></div><div class="event"><strong>28 noiembrie 2026 · 09:30</strong><div>Capitoles Park, Chișinău</div></div></section></main>
 <div class="partners"><img src="/assets/sd-royal-white.png" alt="SD Royal Optic"><img src="/assets/emy-mono.png" alt="Emy Optic"><img src="/assets/totalmed-mono.png" alt="Totalmed"><img src="/assets/avvero-mono.png" alt="Avvero"><img src="/assets/rooft-mono.png" alt="ROOFT"></div><div class="foot">BRAND EXPERIENCE SUMMIT · MORE BRANDS. MORE KNOWLEDGE. MORE BUSINESS.</div>
 <script>
+function besTitleCase(value){return String(value||'').toLocaleLowerCase('ro-RO').replace(/(^|[\s\-’'])(\p{L})/gu,(m,sep,ch)=>sep+ch.toLocaleUpperCase('ro-RO'))}
+
 const code=document.getElementById('code'),statusEl=document.getElementById('status');
 let lang='ro',requestId=0,busy=false,lastSubmitted='';
 const strings={
@@ -227,7 +229,7 @@ async function confirmCode(value){
   if(id!==requestId)return;
   if(r.ok&&d.ok){
    feedbackTone(true);
-   msg(d.already?strings[lang].already:strings[lang].ok+[d.firstName,d.lastName].filter(Boolean).join(' ')+'!','ok');
+   msg(d.already?strings[lang].already:strings[lang].ok+besTitleCase([d.firstName,d.lastName].filter(Boolean).join(' '))+'!','ok');
    code.value='';paintPin();
   }else{feedbackTone(false);msg(strings[lang].invalid,'err');lastSubmitted=''}
  }catch(e){if(id===requestId){msg(strings[lang].error,'err');lastSubmitted=''}}
