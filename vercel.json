@@ -21,12 +21,6 @@
     "api/admin/actions.js": {
       "maxDuration": 60
     },
-    "api/admin/export.js": {
-      "maxDuration": 60
-    },
-    "api/admin/download-participants.js": {
-      "maxDuration": 60
-    },
     "api/lottery.js": {
       "maxDuration": 60
     }
@@ -43,6 +37,14 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/admin/export",
+      "destination": "/api/admin/actions?action=export"
+    },
+    {
+      "source": "/api/admin/download-participants",
+      "destination": "/api/admin/actions?action=export"
+    },
     {
       "source": "/api/check-phone",
       "destination": "/api/register?action=check-phone"
