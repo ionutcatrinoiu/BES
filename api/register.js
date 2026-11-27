@@ -37,6 +37,12 @@ module.exports=async function handler(req,res){
  if(req.method!=='POST')return res.status(405).json({error:'METHOD_NOT_ALLOWED'});
  try{
   const b=req.body||{};
+  if(b.action==='check-phone'||req.query?.action==='check-phone'){
+   const phone=normalizePhone(b.phone);
+   const snaps=await Promise.all(phoneKeys(phone).map(k=>db().collection('bes_phone_keys').doc(k).get()));
+   res.setHeader('Cache-Control','no-store');
+   return res.status(200).json({exists:snaps.some(s=>s.exists)});
+  }
   if(b.action==='check-email'){
    res.setHeader('Cache-Control','no-store');
    const email=normalizeEmail(b.email);

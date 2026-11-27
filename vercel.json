@@ -9,9 +9,6 @@
     "api/admin/data.js": {
       "maxDuration": 60
     },
-    "api/check-phone.js": {
-      "maxDuration": 10
-    },
     "api/cron/reminders.js": {
       "maxDuration": 60
     },
@@ -46,6 +43,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/check-phone",
+      "destination": "/api/register?action=check-phone"
+    },
     {
       "source": "/api/admin/email-test",
       "destination": "/api/admin/actions?action=email-test"
