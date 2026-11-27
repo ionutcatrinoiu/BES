@@ -1,0 +1,40 @@
+BES 2026 - PACHET CURAT PENTRU VERCEL HOBBY
+
+Acest pachet contine exact 10 functii serverless in directorul api/.
+IMPORTANT: incarcarea ZIP-ului in GitHub NU sterge fisierele vechi.
+
+FISIERE API VECHI CARE TREBUIE STERSE DIN REPOSITORY DACA EXISTA:
+api/check-phone.js
+api/admin/export.js
+api/admin/download-participants.js
+api/admin/email-test.js
+api/admin/gift.js
+api/admin/confirmation-backfill.js
+api/admin/reminder-test.js
+api/admin/me.js
+api/admin/logout.js
+
+Pasii recomandati:
+1. Descarca repository-ul GitHub BES ca ZIP sau cloneaza-l local.
+2. Sterge intreg directorul api/ vechi din copia locala.
+3. Copiaza TOATE fisierele din acest pachet peste copia locala, inclusiv vercel.json.
+4. Incarca modificarea ca un commit Git care include si stergerile (git add -A).
+5. Verifica in GitHub ca directorul api/ contine EXACT cele 10 fisiere de mai jos.
+6. Ruleaza deployment-ul Vercel.
+
+Lista functiilor care trebuie sa ramana:
+api/admin/actions.js
+api/admin/checkin-codes.js
+api/admin/data.js
+api/admin/login.js
+api/admin/session.js
+api/checkin.js
+api/cron/reminders.js
+api/lottery.js
+api/register.js
+api/voucher-test.js
+
+NOTA: Nu am acces direct la repository-ul GitHub pentru a sterge fisierele in contul tau.
+Acest pachet nu garanteaza deploy-ul daca in GitHub raman fisierele API vechi sau exista alte directoare de functii.
+
+Pentru testarea voucherelor: BES_LOTTERY_LIVE_EMAILS=false in Vercel Production.
