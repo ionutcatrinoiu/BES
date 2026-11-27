@@ -35,14 +35,11 @@ async function deliverVoucher(db,prizeId){
  if(!claimed)return {state:'not-sent',reason:'ALREADY_PROCESSED_OR_REVIEW'};
  try{
   if(process.env.BES_EMAILS_ENABLED!=='true')throw new Error('EMAIL_DISABLED');
-  if(process.env.BES_LOTTERY_LIVE_EMAILS==='true'&&!validEmail(claimed.email))throw new Error('EMAIL_NOT_AVAILABLE');
+  if(!validEmail(claimed.email))throw new Error('EMAIL_NOT_AVAILABLE');
   const content=voucherEmail(claimed,prize);
-  // TEST MODE: never send to a real winner until explicitly enabled in Vercel.
-  const testMode=process.env.BES_LOTTERY_LIVE_EMAILS!=='true';
-  const recipient=testMode?(process.env.BES_LOTTERY_TEST_RECIPIENT||'ionut.catrinoiu@avvero.ro'):claimed.email;
-  if(!validEmail(recipient))throw new Error('INVALID_VOUCHER_RECIPIENT');
-  const out=await sendWithBrevo({to:recipient,name:testMode?'Organizator BES':[claimed.firstName,claimed.lastName].join(' '),...content,subject:testMode?'[TEST BES] '+content.subject:content.subject,key:'bes-2026-voucher-'+prizeId+'-'+claimed.registrationId});
-  await ref.update({[`winners.${prizeId}.emailStatus`]:{state:'sent',testMode,sentTo:recipient,sentAt:new Date().toISOString(),messageId:out.messageId||null}});
+  const recipient=claimed.email.trim();
+  const out=await sendWithBrevo({to:recipient,name:[claimed.firstName,claimed.lastName].map(titleCase).join(' '),...content,key:'bes-2026-voucher-'+prizeId+'-'+claimed.registrationId});
+  await ref.update({[`winners.${prizeId}.emailStatus`]:{state:'sent',testMode:false,sentTo:recipient,sentAt:new Date().toISOString(),messageId:out.messageId||null}});
   return {state:'sent'};
  }catch(e){
   console.error('BES voucher delivery',prizeId,e.message);
@@ -109,7 +106,7 @@ module.exports=async(req,res)=>{
   },{maxAttempts:5});
   if(result.error)return res.status(409).json({error:result.error});
   const email=await deliverVoucher(db,result.prizeId);
-  const winner={...result.winner,emailStatus:email.state==='sent'?{state:'sent',testMode:process.env.BES_LOTTERY_LIVE_EMAILS!=='true'}:{state:email.state}};
+  const winner={...result.winner,emailStatus:email.state==='sent'?{state:'sent',testMode:false}:{state:email.state}};
   return res.status(200).json({ok:true,prizeId:result.prizeId,winner:publicWinner(winner),already:!!result.already,email});
  }catch(e){console.error('BES lottery failed',e.message);return res.status(500).json({error:'LOTTERY_FAILED'})}
 };
