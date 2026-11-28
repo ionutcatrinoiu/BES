@@ -232,26 +232,34 @@ function render(){
  $('mobileRows').innerHTML=filtered.map(x=>`<article class="mobile-card"><div class="mobile-head"><div><b>${esc(titleCase(x.firstName))} ${esc(titleCase(x.lastName))}</b><div class="code">${esc(x.participationCode)} · PIN ${esc(x.numericCheckinCode||'—')}</div></div></div><p>${esc(titleCase(x.opticalStore))} · ${esc(x.role)}</p><p class="muted">${esc(x.phone)} · ${esc(x.email)}</p><div class="mobile-address">${participantAddress(x)}</div><p>AVVERO: ${esc(x.avveroMyopia||'—')} · ${esc(x.avveroPractice||'—')} · ${esc(x.avveroPrevention||'—')}</p><p>ROOFT: ${esc(x.partnerAnswers?.rooft||'—')}</p><p>Check-in: ${presenceStatus(x)}</p><p>Remindere: ${stageStatus(x,'r1')} ${stageStatus(x,'r2')} ${stageStatus(x,'r3')}</p><p>Câștigător: ${lotteryStatus(x)}</p></article>`).join('');
 
 }
-['search','role','fp','fc','fr'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',apply));
+['search','role','fp','fw'].forEach(id=>{const control=$(id);if(control)control.addEventListener(id==='search'?'input':'change',apply)});
 
 $('logoutBtn').onclick=async()=>{try{await fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'})}finally{showLogin()}};
 let besExportStatusTimer;
+function besCsvExport(){
+ if(!all.length)throw new Error('Nu există participanți încărcați pentru export.');
+ const headers=['Cod BES','PIN check-in','Prenume','Nume','Telefon','E-mail','Instituție','Rol','Localitate','Raion','Țară','Adresă','Unde profesează?','Folosește Myoless sau alte soluții pentru miopie?','Dorește implicare în prevenția miopiei?','Experiență / interes ROOFT','Data înscrierii','Check-in','Câștigător','Ultimele 4 caractere voucher','Reminder 1','Reminder 2','Reminder 3'];
+ const rows=all.map(x=>[x.participationCode,x.numericCheckinCode,x.firstName,x.lastName,x.phone,x.email,x.opticalStore,x.role,x.city,x.county,x.country,x.streetAddress,x.avveroPractice,x.avveroMyopia,x.avveroPrevention,x.partnerAnswers?.rooft,x.registeredAt,x.checkedIn?'Prezent':'Absent',x.lotteryPrizeId?'Da':'Nu',x.lotteryVoucherSuffix,...['r1','r2','r3'].map(k=>x.emailStages?.[k]?.state||'')]);
+ const cell=v=>'"'+String(v??'').replace(/"/g,'""').replace(/^[=+@\-]/,m=>"'"+m)+'"';
+ const csv='\uFEFF'+[headers,...rows].map(r=>r.map(cell).join(';')).join('\r\n');
+ return new Blob([csv],{type:'text/csv;charset=utf-8'});
+}
+function besSaveBlob(blob,extension){const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='BES-2026-participanti-'+new Date().toISOString().slice(0,10)+'.'+extension;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 $('downloadParticipantsBtn').addEventListener('click',async()=>{
  clearTimeout(besExportStatusTimer);
  const btn=$('downloadParticipantsBtn'),status=$('downloadParticipantsStatus');
  btn.disabled=true;status.textContent='Se pregătește fișierul Excel...';
  try{
-  const response=await fetch('/api/admin/download-participants',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}});
-  if(!response.ok){let detail='HTTP '+response.status;try{const error=await response.json();detail=error.message||error.error||detail}catch{}if(response.status===401)throw new Error('Sesiunea a expirat. Autentifică-te din nou.');throw new Error('Export nereușit: '+detail)}
+  const response=await fetch('/api/admin/actions?action=export',{method:'GET',credentials:'same-origin',cache:'no-store',headers:{Accept:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}});
+  if(!response.ok)throw new Error('HTTP '+response.status);
   const blob=await response.blob();
-  if(blob.size<100||!String(response.headers.get('Content-Type')||'').includes('spreadsheetml'))throw new Error('Serverul nu a returnat un fișier Excel valid.');
-  const url=URL.createObjectURL(blob),link=document.createElement('a');
-  link.href=url;link.download='BES-2026-participanti-'+new Date().toISOString().slice(0,10)+'.xlsx';
-  document.body.appendChild(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
-  status.textContent='Fișierul Excel a fost generat ('+Math.round(blob.size/1024)+' KB).';
- }catch(err){status.textContent=err.message||'Exportul a eșuat.';console.error('BES export:',err)}
- finally{btn.disabled=false;besExportStatusTimer=setTimeout(()=>{status.textContent=''},4500)}
+  if(blob.size<100||!String(response.headers.get('Content-Type')||'').includes('spreadsheetml'))throw new Error('Răspuns invalid');
+  besSaveBlob(blob,'xlsx');status.textContent='Excel descărcat: '+all.length+' participanți.';
+ }catch(err){
+  console.warn('BES Excel server unavailable, using local CSV:',err);
+  try{const blob=besCsvExport();besSaveBlob(blob,'csv');status.textContent='Lista a fost descărcată în CSV compatibil Excel ('+all.length+' participanți).'}
+  catch(fallbackError){status.textContent=fallbackError.message||'Exportul a eșuat.';console.error('BES export:',fallbackError)}
+ }finally{btn.disabled=false;besExportStatusTimer=setTimeout(()=>{status.textContent=''},9000)}
 });
 document.querySelectorAll('.test-button').forEach(btn=>btn.addEventListener('click',async()=>{
  const stage=btn.dataset.stage,language=$('testLang').value;

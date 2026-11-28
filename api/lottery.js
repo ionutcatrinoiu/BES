@@ -58,8 +58,9 @@ module.exports=async(req,res)=>{
    const [ss,rs]=await Promise.all([stateRef.get(),db.collection(COLLECTION).get()]);
    const winners=ss.data()?.winners||{};
    const used=new Set(Object.values(winners).map(x=>x.registrationId));
+   const excluded=new Set(ss.data()?.excludedRegistrationIds||[]);
    const checked=rs.docs.filter(d=>isPresent(d.data()));
-   return res.status(200).json({prizes,winners:Object.fromEntries(Object.entries(winners).map(([k,v])=>[k,publicWinner(v)])),checkedIn:checked.length,remaining:checked.filter(d=>!used.has(d.id)).length,totalRegistered:rs.size,maxRegistrationNumber:rs.docs.reduce((m,d)=>Math.max(m,Number(String(d.data().participationCode||'').match(/^BES-(\d+)$/i)?.[1]||0)),0)});
+   return res.status(200).json({prizes,winners:Object.fromEntries(Object.entries(winners).map(([k,v])=>[k,publicWinner(v)])),checkedIn:checked.length,remaining:checked.filter(d=>!used.has(d.id)&&!excluded.has(d.id)).length,totalRegistered:rs.size,maxRegistrationNumber:rs.docs.reduce((m,d)=>Math.max(m,Number(String(d.data().participationCode||'').match(/^BES-(\d+)$/i)?.[1]||0)),0)});
   }
   const requestedPrizeId=String(req.body?.prizeId||'');
   if(req.body?.action==='confirm-winner'){
@@ -73,6 +74,17 @@ module.exports=async(req,res)=>{
    });
    const email=await deliverVoucher(db,requestedPrizeId);
    return res.status(200).json({ok:true,confirmed:true,email});
+  }
+  if(req.body?.action==='reject-winner'){
+   if(!prizes.some(p=>p.id===requestedPrizeId))return res.status(400).json({error:'INVALID_PRIZE'});
+   await db.runTransaction(async tx=>{
+    const snap=await tx.get(stateRef),data=snap.data()||{},w=data.winners?.[requestedPrizeId];
+    if(!w)throw new Error('WINNER_NOT_FOUND');
+    if(w.confirmedAt)throw new Error('WINNER_ALREADY_CONFIRMED');
+    const excluded=Array.from(new Set([...(data.excludedRegistrationIds||[]),w.registrationId]));
+    tx.update(stateRef,{[`winners.${requestedPrizeId}`]:admin.firestore.FieldValue.delete(),excludedRegistrationIds:excluded,updatedAt:admin.firestore.FieldValue.serverTimestamp()});
+   });
+   return res.status(200).json({ok:true,rejected:true});
   }
   if(req.body?.action==='send-voucher'){
    const prizeId=requestedPrizeId;
@@ -91,7 +103,7 @@ module.exports=async(req,res)=>{
    if(!unawarded.length)return {error:'ALL_PRIZES_AWARDED'};
    const prizeId=requestedPrizeId ? unawarded.find(p=>p.id===requestedPrizeId)?.id : unawarded[crypto.randomInt(unawarded.length)].id;
    if(!prizeId)return {error:'PRIZE_ALREADY_DRAWN'};
-   const used=new Set(Object.values(winners).map(w=>w.registrationId));
+   const used=new Set([...Object.values(winners).map(w=>w.registrationId),...(ss.data()?.excludedRegistrationIds||[])]);
    const available=candidates.filter(c=>!used.has(c.id));
    if(!available.length)return {error:'NO_ELIGIBLE_PARTICIPANTS'};
    // Read all candidates before writing. The final draw uses only fresh, checked-in records.
@@ -99,14 +111,12 @@ module.exports=async(req,res)=>{
    const pool=available.filter((c,i)=>fresh[i].exists&&isPresent(fresh[i].data())&&!used.has(c.id));
    if(!pool.length)return {error:'NO_ELIGIBLE_PARTICIPANTS'};
    const i=crypto.randomInt(pool.length),chosen=pool[i],data=fresh[available.findIndex(c=>c.id===chosen.id)].data();
-   const winner={registrationId:chosen.id,participationCode:String(data.participationCode),firstName:String(data.firstName||''),lastName:String(data.lastName||''),institution:String(data.opticalStore||data.institution||''),email:String(data.email||''),prizeId,drawnAt:new Date().toISOString(),requestId,voucherCode:'BES-V-'+crypto.randomBytes(6).toString('hex').toUpperCase(),confirmedAt:new Date().toISOString(),emailStatus:{state:'pending'}};
+   const winner={registrationId:chosen.id,participationCode:String(data.participationCode),firstName:String(data.firstName||''),lastName:String(data.lastName||''),institution:String(data.opticalStore||data.institution||''),email:String(data.email||''),prizeId,drawnAt:new Date().toISOString(),requestId,voucherCode:'BES-V-'+crypto.randomBytes(6).toString('hex').toUpperCase(),confirmedAt:null,emailStatus:{state:'pending'}};
    if(ss.exists)tx.update(stateRef,{[`winners.${prizeId}`]:winner,updatedAt:admin.firestore.FieldValue.serverTimestamp()});
    else tx.set(stateRef,{winners:{[prizeId]:winner},updatedAt:admin.firestore.FieldValue.serverTimestamp()});
    return {winner,prizeId};
   },{maxAttempts:5});
   if(result.error)return res.status(409).json({error:result.error});
-  const email=await deliverVoucher(db,result.prizeId);
-  const winner={...result.winner,emailStatus:email.state==='sent'?{state:'sent',testMode:false}:{state:email.state}};
-  return res.status(200).json({ok:true,prizeId:result.prizeId,winner:publicWinner(winner),already:!!result.already,email});
+  return res.status(200).json({ok:true,prizeId:result.prizeId,winner:publicWinner(result.winner),already:!!result.already,email:{state:'pending'}});
  }catch(e){console.error('BES lottery failed',e.message);return res.status(500).json({error:'LOTTERY_FAILED'})}
 };
