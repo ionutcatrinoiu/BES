@@ -152,6 +152,19 @@ body{background:linear-gradient(150deg,#e9e6ed 0%,#f1ece7 100%);color:var(--ink)
 .table thead th:nth-child(11){width:5%!important}
 .table tbody td:nth-child(11){text-align:center!important}
 }
+</style><style id="bes-admin-myoless-header-left-reminders-aligned">
+/* Antet Myoless aliniat la stânga, numai răspunsurile centrate. */
+.table thead th:nth-child(7){text-align:left!important;padding-left:9px!important}
+.table tbody td:nth-child(7){text-align:center!important}
+/* R1, R2 și R3 au aceeași lățime și aceleași reguli de centrare. */
+.table thead th:nth-child(12),.table thead th:nth-child(13),.table thead th:nth-child(14),
+.table tbody td:nth-child(12),.table tbody td:nth-child(13),.table tbody td:nth-child(14){
+ width:3%!important;min-width:0!important;text-align:center!important;
+ padding-left:3px!important;padding-right:3px!important;vertical-align:middle!important
+}
+.table tbody td:nth-child(12)>*,.table tbody td:nth-child(13)>*,.table tbody td:nth-child(14)>*{
+ margin-left:auto!important;margin-right:auto!important
+}
 </style></head><body>
 <section id="login" class="login"><div class="login-card"><div class="bes-admin-wordmark">BRAND EXPERIENCE SUMMIT</div><div class="eyebrow">BRAND EXPERIENCE SUMMIT · ADMINISTRARE</div><h1>Brand Experience Summit</h1><p class="sub">Acces administrare participanți</p><form id="loginForm"><div class="field"><label>Utilizator</label><input id="username" autocomplete="username" required></div><div class="field"><label>Parolă</label><input id="password" type="password" autocomplete="current-password" required></div><button class="primary" type="submit">AUTENTIFICARE →</button><div id="loginError" class="error"></div></form></div></section>
 <main id="app" class="app hidden"><header class="top"><div><div class="bes-admin-wordmark">BRAND EXPERIENCE SUMMIT</div><div class="eyebrow">BES · 2026 · CHIȘINĂU</div><h1>Participanți</h1><p>More brands. More knowledge. More business.</p></div><div class="actions"><div class="bes-download-group"><button id="downloadParticipantsBtn" type="button" class="ghost">DESCARCĂ PARTICIPANȚII</button><span id="downloadParticipantsStatus" role="status" aria-live="polite"></span></div><button id="logoutBtn" class="primary">IEȘIRE</button></div></header>
