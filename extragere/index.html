@@ -6,6 +6,11 @@
 /* Mesaje de confirmare voucher, lizibile sub butonul de extragere. */
 .stage #notice,.stage #emailStatus{font-size:clamp(13px,.94vw,15px)!important;line-height:1.35!important;font-weight:600!important;min-height:18px!important;max-height:none!important;overflow:visible!important;text-align:center!important;color:#f1e6ce!important;}
 .stage #emailStatus{color:#c6e9dc!important;font-weight:600!important;}
+
+/* Ajustare confirmare voucher: fara eticheta castigator si spatiu sub buton. */
+.stage #hint:empty{visibility:hidden!important;}
+.stage #notice{margin-top:14px!important;}
+.stage #emailStatus{margin-top:4px!important;}
 </style><style>
 /* Match the original BES event header proportions and type. */
 .shell{max-width:none;padding:0 5vw 48px}.top{height:145px;padding:18px 0 0;border:0;align-items:flex-start}.bes-header-brand{width:255px;height:88px;max-width:43vw;display:flex;align-items:flex-start}.bes-brand-logo{width:100%;height:auto;max-height:88px;object-fit:contain;object-position:left top}.event-wrap{display:flex;align-items:center;gap:22px;padding-top:13px}.event{font-size:10px;letter-spacing:.18em;font-weight:600;color:rgba(255,255,255,.8)}.top a{font-size:10px;font-weight:700;letter-spacing:.16em}.intro{margin:8px auto 32px;max-width:1100px;align-items:end}.intro h1{font-size:clamp(46px,6vw,80px)}.layout{display:block;max-width:1100px;margin:auto}.stage{min-height:540px;text-align:center;align-items:center;padding:clamp(25px,4vw,52px)}.stage h2{font-size:clamp(23px,3vw,39px);font-weight:600;max-width:940px;margin:18px auto 12px;line-height:1.25}.detail{font-size:14px;margin:0 auto;color:#d1ddda}.draw-display{width:100%;padding:28px 0 24px}.code{font-size:clamp(66px,11vw,156px)}.winner{font-size:clamp(27px,3.2vw,43px);font-weight:650}.institution{font-size:clamp(16px,1.8vw,23px);color:#e6c48d;margin-top:7px}.logo-row{margin-top:35px}.footer{max-width:1100px;margin:25px auto}.prize-brand{font-weight:700}.action{min-width:min(100%,350px)}
@@ -270,7 +275,7 @@ function render(){
  $('code').textContent=w?w.participationCode:randomDisplayCode();
  $('winner').textContent=w?besTitleCase([w.firstName,w.lastName].filter(Boolean).join(' ')):'';
  $('institution').textContent=w?besTitleCase(w.institution||''):'';
- $('hint').textContent=w?'CÂȘTIGĂTOR':' '; 
+ $('hint').textContent=w?'':' ';  
  $('draw').disabled=busy||!prizesAvailable||!selected||state.remaining===0||winners.length>=state.prizes.length;
  $('draw').textContent=winners.length>=state.prizes.length?'TOATE PREMIILE AU FOST ACORDATE':w?'CONTINUĂ CU URMĂTORUL PREMIU':'EXTRAGE CÂȘTIGĂTORUL';
 
